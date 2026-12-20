@@ -1,0 +1,18 @@
+{
+  "name": "Trener debiutów szachowych",
+  "short_name": "Trener Szachy",
+  "description": "Trening debiutów (gra włoska, obrona sycylijska), puzzle, analiza partii i analiza profilu Chess.com w przeglądarce.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f1218",
+  "theme_color": "#0f1218",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

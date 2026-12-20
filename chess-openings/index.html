@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1218">
+<meta name="description" content="Interaktywny trener debiutów szachowych (Gra włoska, Obrona sycylijska), puzzle taktyczne, analiza partii i profilu Chess.com z silnikiem Stockfish 19.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Trener debiutów szachowych</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>♞ Trener debiutów</h1>
+  <nav id="tabs">
+    <button data-tab="train" class="active">Trening debiutów</button>
+    <button data-tab="puzzle">Puzzle</button>
+    <button data-tab="free">Wolna gra</button>
+    <button data-tab="analyze">Analiza partii</button>
+    <button data-tab="profile">Profil gracza</button>
+  </nav>
+</header>
+<main>
+  <section id="analyze-landing" hidden>
+    <div class="an-card">
+      <div class="an-head">
+        <span class="an-icon">🔍</span>
+        <div>
+          <h2>Analiza partii z Chess.com</h2>
+          <p>Wklej link do partii z chess.com lub cały zapis PGN, aby wykonać pełną analizę Stockfish wraz z oceną każdego ruchu, wykresem przewagi i dokładnością obu graczy.</p>
+        </div>
+      </div>
+      <div id="anFileWarn" class="an-warn" hidden>
+        ⚠ Strona została otwarta jako plik lokalny (<code>file://</code>). Aby działał silnik Stockfish (WASM), uruchom grę przez plik <b>start.bat</b> (<code>http://localhost:8765/</code>).
+      </div>
+      <label for="anInput">Link do partii z Chess.com lub zapis PGN</label>
+      <textarea id="anInput" rows="4" placeholder="https://www.chess.com/game/live/123456789&#10;lub wklej PGN partii..."></textarea>
+      <div class="an-opts">
+        <div id="anUserBox">
+          <label for="anUser">Nick jednego z graczy (przy linku z chess.com)</label>
+          <input id="anUser" type="text" placeholder="np. Hikaru" autocomplete="username">
+        </div>
+        <div>
+          <label for="anDepth">Dokładność silnika</label>
+          <select id="anDepth">
+            <option value="120">Szybka (~120 ms / ruch)</option>
+            <option value="220" selected>Standardowa (~220 ms / ruch)</option>
+            <option value="450">Głęboka (~450 ms / ruch)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row an-actions">
+        <button class="btn primary" id="btnRunAnalyze">▶ Analizuj partię</button>
+        <button class="btn" id="btnCancelAnalyze" hidden>■ Przerwij</button>
+      </div>
+      <div id="anProgBox" hidden>
+        <div class="an-prog-text"><span id="anProgText">Przygotowanie silnika…</span><span id="anProgPct">0%</span></div>
+        <div class="an-prog-bar"><i id="anProgFill"></i></div>
+      </div>
+      <div id="anErr" class="msg bad" hidden></div>
+      <div class="an-samples">
+        <span>Sprawdź działanie na gotowym przykładzie:</span>
+        <button class="btn sm" data-sample="italian">Gra włoska (pułapka Légala)</button>
+        <button class="btn sm" data-sample="sicilian">Obrona sycylijska (Najdorf)</button>
+      </div>
+      <div class="desc">Wskazówka: jeśli partia jest stara lub api.chess.com nie odpowiada, na stronie partii na chess.com kliknij <b>Udostępnij → PGN → Kopiuj</b> i wklej tekst powyżej.</div>
+    </div>
+  </section>
+
+  <section id="profile-landing" hidden>
+    <div class="an-card">
+      <div class="an-head">
+        <span class="an-icon">👤</span>
+        <div>
+          <h2>Analiza profilu gracza</h2>
+          <p>Wklej link do profilu na chess.com. Przeanalizuję do 20 ostatnich partii Stockfishem, opiszę Twoje mocne i słabe strony oraz przygotuję puzzle na podstawie Twoich błędów.</p>
+        </div>
+      </div>
+      <div id="prFileWarn" class="an-warn" hidden>
+        ⚠ Strona została otwarta jako plik lokalny (<code>file://</code>). Uruchom aplikację przez <b>start.bat</b> (<code>http://localhost:8765/</code>), aby działał silnik Stockfish.
+      </div>
+      <label for="prInput">Link do profilu na Chess.com (lub sam nick)</label>
+      <input id="prInput" type="text" placeholder="https://www.chess.com/member/Hikaru" autocomplete="username">
+      <details id="prFallback" class="an-details">
+        <summary>Nie można pobrać z profilu? Wklej do 20 linków poszczególnych partii (lub PGN-y)</summary>
+        <textarea id="prGames" rows="7" placeholder="https://www.chess.com/game/live/123456789&#10;https://www.chess.com/game/live/123456790&#10;... (do 20 linków, po jednym w linii) albo wklej pełne PGN-y partii"></textarea>
+        <div class="desc">Linki do gier są pobierane z publicznego API dla nicku z pola powyżej. Gdy API jest zablokowane, wklej tutaj zapisy PGN (na chess.com: <b>Udostępnij → PGN</b>) – nick zostanie wykryty automatycznie.</div>
+      </details>
+      <div class="an-opts">
+        <div>
+          <label for="prCount">Liczba partii</label>
+          <select id="prCount"><option value="10">10 ostatnich partii</option><option value="20" selected>20 ostatnich partii</option></select>
+        </div>
+        <div>
+          <label for="prSpeed">Dokładność silnika</label>
+          <select id="prSpeed">
+            <option value="80">Szybka (~80 ms / ruch)</option>
+            <option value="150" selected>Standardowa (~150 ms / ruch)</option>
+            <option value="300">Dokładna (~300 ms / ruch)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row an-actions">
+        <button class="btn primary" id="btnRunProfile">▶ Analizuj profil</button>
+        <button class="btn" id="btnCancelProfile" hidden>■ Przerwij</button>
+      </div>
+      <div id="prProgBox" hidden>
+        <div class="an-prog-text"><span id="prProgText">Przygotowanie…</span><span id="prProgPct">0%</span></div>
+        <div class="an-prog-bar"><i id="prProgFill"></i></div>
+      </div>
+      <div id="prErr" class="msg bad" hidden></div>
+      <div class="desc">Analiza 20 partii zajmuje zwykle 2–5 minut (Stockfish działa lokalnie w przeglądarce). Możesz potem otworzyć każdą partię w zakładce <b>Analiza partii</b>.</div>
+    </div>
+  </section>
+  <section id="profile-view" hidden></section>
+
+  <section id="left">
+    <div id="board-row">
+      <div id="eval-bar" hidden>
+        <div id="eval-fill"></div>
+        <span id="eval-val">0.0</span>
+      </div>
+      <div id="board-wrap">
+        <div id="board-stage">
+          <div id="board"></div>
+          <svg id="arrows" viewBox="0 0 800 800" preserveAspectRatio="none"></svg>
+          <div id="badge-layer"></div>
+        </div>
+      </div>
+    </div>
+    <div id="progress"><i></i></div>
+    <div id="message" class="msg"></div>
+    <div id="controls">
+      <button id="btnFirst" hidden title="Początek partii (Home)">⏮</button>
+      <button id="btnPrev" hidden title="Poprzedni ruch (←)">◀</button>
+      <button id="btnNextMv" hidden title="Następny ruch (→)">▶</button>
+      <button id="btnLast" hidden title="Koniec partii (End)">⏭</button>
+      <button id="btnNextErr" hidden>⚠ Następny błąd</button>
+      <button id="btnFlip">⇅ Obróć</button>
+      <button id="btnUndo">↶ Cofnij</button>
+      <button id="btnHint">💡 Podpowiedź</button>
+      <button id="btnRestart">↻ Od nowa</button>
+      <button id="btnSound">🔊 Dźwięk</button>
+      <button id="btnNewAnalyze" hidden>🔍 Nowa analiza</button>
+    </div>
+  </section>
+  <aside id="right">
+    <div id="panel"></div>
+    <h3>Zapis partii</h3>
+    <div id="moves"></div>
+    <div id="opname"></div>
+  </aside>
+</main>
+<footer>
+  Analiza działa w całości lokalnie w Twojej przeglądarce · Silnik: Stockfish 19 WASM (<a href="sf/Copying.txt" target="_blank" rel="noopener">licencja GPLv3</a>)
+</footer>
+<canvas id="fx"></canvas>
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="analysis.js"></script>
+<script src="profile.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

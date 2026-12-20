@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><pre id="o"></pre>
+<script src="engine.js"></script><script src="data.js"></script>
+<script>
+const out = [];
+const log = s => out.push(s);
+function play(s, sans) {
+  for (let i = 0; i < sans.length; i++) {
+    const m = Chess.parse(s, sans[i]);
+    if (!m) return { err: 'ruch ' + (i + 1) + ' (' + sans[i] + ') nielegalny', s };
+    s = Chess.make(s, m);
+  }
+  return { s };
+}
+// perft
+const kiwi = 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1';
+log('perft start d3 (8902): ' + Chess.perft(Chess.fromFEN(Chess.START), 3));
+log('perft kiwipete d2 (2039): ' + Chess.perft(Chess.fromFEN(kiwi), 2));
+log('perft kiwipete d3 (97862): ' + Chess.perft(Chess.fromFEN(kiwi), 3));
+for (const l of LINES) {
+  const r = play(Chess.fromFEN(Chess.START), l.moves.split(' '));
+  log((r.err ? 'BLAD ' : 'ok   ') + l.id + (r.err ? ' ' + r.err : ''));
+}
+for (const p of PUZZLES) {
+  const r = play(Chess.fromFEN(Chess.START), p.setup.split(' '));
+  if (r.err) { log('BLAD ' + p.id + ' setup ' + r.err); continue; }
+  const r2 = play(r.s, p.solution.split(' '));
+  if (r2.err) { log('BLAD ' + p.id + ' ' + r2.err); continue; }
+  const side = r.s.turn;
+  const last = p.solution.split(' ').pop();
+  log('ok   ' + p.id + ' (do ruchu: ' + side + ', ostatni: ' + last + ')');
+}
+document.getElementById('o').textContent = out.join('\n');
+</script>
